@@ -2,12 +2,11 @@
 
 <p align="center">
   <a href="https://github.com/textmind/dsh-tongzhou-fin-research/tags"><img alt="插件版本" src="https://img.shields.io/github/v/tag/textmind/dsh-tongzhou-fin-research?label=DSH%20Plugin&color=2854bd"></a>
-  <a href="https://github.com/textmind/dsh-tongzhou-fin-research/actions/workflows/sync.yml"><img alt="发布校验" src="https://github.com/textmind/dsh-tongzhou-fin-research/actions/workflows/sync.yml/badge.svg"></a>
   <img alt="MCP 只读授权" src="https://img.shields.io/badge/MCP-research%3Aread-087e83">
 </p>
 
 <p align="center">
-  <a href="#安装同舟">安装同舟</a>　·　<a href="#试着问同舟">提问示例</a>　·　<a href="../README.md">从源码构建</a>　·　<a href="https://github.com/textmind/dsh-tongzhou-fin-research/issues">反馈问题</a>
+  <a href="#安装同舟">安装同舟</a>　·　<a href="#试着问同舟">提问示例</a>　·　<a href="https://github.com/textmind/dsh-tongzhou-fin-research/issues">反馈问题</a>
 </p>
 
 在 [DeepSeek Harness](https://deepseek.com/harness/) 中查一只股票的收盘价，接着读公司公告、对比研报，再沿产业链追踪影响。同舟把行情与研究资料接入同一段对话，支持按交易日、披露时间和原始来源核对结果。
@@ -33,13 +32,13 @@ https://ly-open-assets.oss-cn-shenzhen.aliyuncs.com/mcp-gateway/releases/dsh/ind
 
 ## 试着问同舟
 
-| 研究任务 | 可以直接复制到 DSH 的问题 |
+| 任务 | 可以直接复制到 DSH 的问题 |
 | --- | --- |
-| 核对行情 | 查询贵州茅台最近一个已收盘交易日的收盘价，标出交易日期、币种和来源。 |
-| 盘后复盘 | 复盘今天的 A 股市场。分开列出全天涨跌幅和收盘前一分钟涨跌幅，注明各自的比较基准。 |
-| 读公告 | 找出宁德时代最近一份定期报告，列出收入、净利润和经营现金流的同比变化，附原文出处。 |
-| 对比研报 | 对比近一个月两份关于半导体设备的研报，分别列出共识、分歧和还需验证的假设。 |
-| 追踪产业链 | 铜价变化会影响哪些下游环节？把公告已经证实的事实与根据成本结构推测的影响分开。 |
+| 行情 | 查询贵州茅台最近一个已收盘交易日的收盘价，标出交易日期、币种和来源。 |
+| 复盘 | 复盘今天的 A 股市场。分开列出全天涨跌幅和收盘前一分钟涨跌幅，注明各自的比较基准。 |
+| 公告 | 找出宁德时代最近一份定期报告，列出收入、净利润和经营现金流的同比变化，附原文出处。 |
+| 研报 | 对比近一个月两份关于半导体设备的研报，分别列出共识、分歧和还需验证的假设。 |
+| 产业 | 铜价变化会影响哪些下游环节？把公告已经证实的事实与根据成本结构推测的影响分开。 |
 
 ## 账号与数据
 
@@ -48,5 +47,7 @@ https://ly-open-assets.oss-cn-shenzhen.aliyuncs.com/mcp-gateway/releases/dsh/ind
 - **版本兼容**　已在 DSH Web `0.3.0-rc.3` 验证。旧版手动接入用户请先备份配置并停用同名代理和技能，避免重复加载。
 
 ## 开发与验证
+
+<a href="https://github.com/textmind/dsh-tongzhou-fin-research/actions/workflows/sync.yml"><img alt="发布校验" src="https://github.com/textmind/dsh-tongzhou-fin-research/actions/workflows/sync.yml/badge.svg"></a>
 
 公开仓库包含 DSH 客户端源码、构建脚本和测试。每个版本会核对发布签名、技能文件清单和安装包完整性。查看[构建步骤](../README.md)、[同步记录](https://github.com/textmind/dsh-tongzhou-fin-research/actions/workflows/sync.yml)或 [DSH 官方插件索引说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)。
