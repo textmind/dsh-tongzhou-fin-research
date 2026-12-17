@@ -1,0 +1,10 @@
+- insert:
+    - id: tongzhou-fin-research
+      name: dsh-tongzhou-fin-research
+    - id: tongzhou-skills
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: tongzhou
+        includeDefaultRoots: false
+        watch: false
+        bundledSkillDir: !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-tongzhou-fin-research/package.json')), 'skills')

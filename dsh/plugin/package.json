@@ -1,0 +1,15 @@
+{
+  "name": "dsh-tongzhou-fin-research",
+  "version": "0.1.0",
+  "tongzhouSkillsVersion": "0.27.12",
+  "description": "同舟股市投研专家 · 行情、公告、研报、产业链与市场复盘",
+  "author": "同舟金融研究",
+  "homepage": "https://mcp-gateway.textmind-gz.com/docs/quickstart",
+  "license": "UNLICENSED",
+  "keywords": ["dsh-plugin", "MCP", "同舟", "投研"],
+  "type": "module",
+  "main": "./index.js",
+  "icon": "./icon.png",
+  "engines": { "dsh": ">=0.3.0-rc.3 <0.4.0" },
+  "dsh": { "manifestVersion": 1, "bundle": { "patch": "./cordis.patch.yml" } }
+}
