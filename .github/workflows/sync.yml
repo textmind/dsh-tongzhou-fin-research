@@ -1,0 +1,62 @@
+name: Verify and sync DSH release
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: dsh-releases
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    outputs:
+      digest: ${{ steps.snapshot.outputs.digest }}
+      changed: ${{ steps.snapshot.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: snapshot
+        run: python3 -I .github/sync.py
+      - if: steps.snapshot.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ steps.snapshot.outputs.version }}
+        run: |
+          set -euo pipefail
+          make check
+          dir="$VERSION/npm"
+          for file in index.json icon.png "$dir/dsh-tongzhou-fin-research" "$dir/dsh-tongzhou-fin-research-$VERSION.tgz"; do
+            curl --proto '=https' -fsS --retry 2 --max-time 40 "https://ly-open-assets.oss-cn-shenzhen.aliyuncs.com/mcp-gateway/releases/dsh/$file" | cmp - "public/dsh/$file"
+          done
+  sync:
+    needs: verify
+    if: needs.verify.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - id: snapshot
+        env:
+          VERIFIED_HASH: ${{ needs.verify.outputs.digest }}
+        run: python3 -I .github/sync.py
+      - name: Commit verified client and tag
+        env:
+          VERSION: ${{ steps.snapshot.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 -I - <<'PY'
+          import runpy, subprocess
+          files = sorted(runpy.run_path('.github/sync.py')['ALLOWED'])
+          subprocess.run(['git','add','-f','--',*files],check=True)
+          PY
+          git diff --cached --check
+          git commit -m "chore(release): sync DSH v$VERSION"
+          git tag "v$VERSION"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/v$VERSION"
