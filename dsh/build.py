@@ -11,8 +11,7 @@ import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-SOURCE_SHA256 = "1fb8c3cb94264d2d56ef1945adc20832399819cb7547500b540cd460f46c1ac6"
-PUBLIC = "https://mcp-gateway.textmind-gz.com/dsh"
+PUBLIC = "https://ly-open-assets.oss-cn-shenzhen.aliyuncs.com/mcp-gateway/releases/dsh"
 PUBLISHED = "2026-12-17T09:54:00Z"
 MAIN = "skills/tongzhou-fin-research-expert/"
 
@@ -55,24 +54,32 @@ def project(text: str) -> str:
 
 
 def build(archive: Path, output: Path, base: str) -> None:
-    content = archive.read_bytes()
-    if hashlib.sha256(content).hexdigest() != SOURCE_SHA256:
-        raise ValueError("Unexpected published skill archive")
+    approved = json.loads((ROOT / "skills.lock.json").read_text())
     files = {name: (ROOT / "plugin" / name).read_bytes()
              for name in ("index.js", "package.json", "cordis.patch.yml", "README.md", "locale/en.json", "locale/zh.json")}
     files["icon.png"] = (ROOT.parent / "public/logo.png").read_bytes()
     package = json.loads(files["package.json"])
     name, version = package["name"], package["version"]
-    with zipfile.ZipFile(io.BytesIO(content)) as source:
-        for path in source.namelist():
-            if not path.startswith("skills/") or path.endswith("/"):
-                continue
-            if ".." in PurePosixPath(path).parts or "\\" in path or path in files:
+    with zipfile.ZipFile(archive) as source:
+        manifest = json.loads(source.read(".codex-plugin/plugin.json"))
+        if manifest["version"] != version:
+            raise ValueError("Wrong skills release")
+        for path, expected in approved.items():
+            if not path.startswith("skills/") or ".." in PurePosixPath(path).parts or "\\" in path:
                 raise ValueError(path)
-            if path in {MAIN + "references/" + ref + ".md" for ref in ("binding", "connector", "codex-import")}:
-                continue
             data = source.read(path)
-            files[path] = project(data.decode()).encode() if path == MAIN + "SKILL.md" else data
+            if hashlib.sha256(data).hexdigest() != expected:
+                raise ValueError(f"Source needs review: {path}")
+            if path.endswith(".md"):
+                text = data.decode()
+                if path == MAIN + "SKILL.md":
+                    text = project(text)
+                text = "\n".join(line for line in text.splitlines() if not any(
+                    term in line for term in ("scheduled-research.md", "render_widget.mjs", "-runtime.md")
+                )) + "\n"
+                data = text.encode()
+            files[path] = data
+    files["skills/layer2-research-visuals/SKILL.md"] = (ROOT / "visuals.md").read_bytes()
     if sum(p.endswith("/SKILL.md") for p in files) != 27 or MAIN + "SKILL.md" not in files:
         raise ValueError("Incomplete expert")
     buf = io.BytesIO()
@@ -82,7 +89,7 @@ def build(archive: Path, output: Path, base: str) -> None:
             entry.size = len(data)
             tar.addfile(entry, io.BytesIO(data))
     blob = buf.getvalue()
-    registry = base + "/npm/"
+    registry = base + "/" + version + "/npm/"
     filename = f"{name}-{version}.tgz"
     dist = dict(tarball=registry + filename, shasum=hashlib.sha1(blob).hexdigest(),
                 integrity="sha512-" + base64.b64encode(hashlib.sha512(blob).digest()).decode())
@@ -97,10 +104,10 @@ def build(archive: Path, output: Path, base: str) -> None:
                           "versions": [{"version": version, "publishTimestamp": published,
                                         "engines": {"dsh": package["engines"]["dsh"]},
                                         "source": {"type": "npm", "registry": registry}}]}]}
-    (output / "npm").mkdir(exist_ok=True, parents=True)
-    (output / "npm" / filename).write_bytes(blob)
+    (output / version / "npm").mkdir(exist_ok=True, parents=True)
+    (output / version / "npm" / filename).write_bytes(blob)
     (output / "icon.png").write_bytes(files["icon.png"])
-    for path, value in [(output / "npm" / name, metadata), (output / "index.json", index)]:
+    for path, value in [(output / version / "npm" / name, metadata), (output / "index.json", index)]:
         path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 

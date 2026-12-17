@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public/dsh"
-BASE = "https://mcp-gateway.textmind-gz.com/dsh/"
+BASE = "https://ly-open-assets.oss-cn-shenzhen.aliyuncs.com/mcp-gateway/releases/dsh/"
 
 
 def check() -> None:
@@ -16,15 +16,15 @@ def check() -> None:
     plugin, = index["plugins"]
     assert (PUBLIC / plugin["icon"]).read_bytes() == (ROOT / "public/logo.png").read_bytes()
     version, = plugin["versions"]
-    registry = BASE + "npm/"
+    registry = BASE + version["version"] + "/npm/"
     assert version["source"] == {"type": "npm", "registry": registry}
-    manifest = json.loads((PUBLIC / "npm" / plugin["name"]).read_text())
+    manifest = json.loads((PUBLIC / version["version"] / "npm" / plugin["name"]).read_text())
     tag = manifest["dist-tags"]["latest"]
     assert tag == version["version"]
     package = manifest["versions"][tag]
     assert package["engines"] == version["engines"]
     dist = package["dist"]
-    path = PUBLIC / "npm" / f'{plugin["name"]}-{tag}.tgz'
+    path = PUBLIC / version["version"] / "npm" / f'{plugin["name"]}-{tag}.tgz'
     assert dist["tarball"] == registry + path.name
     digest = base64.b64encode(hashlib.sha512(path.read_bytes()).digest()).decode()
     assert dist["integrity"] == "sha512-" + digest

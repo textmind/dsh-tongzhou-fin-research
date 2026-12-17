@@ -1,4 +1,4 @@
-VERSION := $(shell node -p "require('./dsh/plugin/package.json').tongzhouSkillsVersion")
+VERSION := $(shell node -p "require('./dsh/plugin/package.json').version")
 ARCHIVE := .cache/skills-$(VERSION).zip
 SOURCE := https://ly-open-assets.oss-cn-shenzhen.aliyuncs.com/mcp-gateway/releases/codex/tongzhou-fin-research-expert-$(VERSION)-codex-plugin.zip
 
