@@ -10,9 +10,10 @@ from pathlib import Path, PurePosixPath
 import tarfile
 import zipfile
 
+from transform import adapt
+
 ROOT = Path(__file__).resolve().parent
 PUBLIC = "https://ly-open-assets.oss-cn-shenzhen.aliyuncs.com/mcp-gateway/releases/dsh"
-PUBLISHED = "2026-12-17T09:54:00Z"
 MAIN = "skills/tongzhou-fin-research-expert/"
 
 
@@ -56,7 +57,7 @@ def project(text: str) -> str:
 def build(archive: Path, output: Path, base: str) -> None:
     approved = json.loads((ROOT / "skills.lock.json").read_text())
     files = {name: (ROOT / "plugin" / name).read_bytes()
-             for name in ("index.js", "package.json", "cordis.patch.yml", "README.md", "locale/en.json", "locale/zh.json")}
+             for name in ("index.js", "charts/evidence.js", "charts/kline.js", "package.json", "cordis.patch.yml", "README.md", "locale/en.json", "locale/zh.json")}
     files["icon.png"] = (ROOT.parent / "public/logo.png").read_bytes()
     package = json.loads(files["package.json"])
     name, version = package["name"], package["version"]
@@ -74,10 +75,7 @@ def build(archive: Path, output: Path, base: str) -> None:
                 text = data.decode()
                 if path == MAIN + "SKILL.md":
                     text = project(text)
-                text = "\n".join(line for line in text.splitlines() if not any(
-                    term in line for term in ("scheduled-research.md", "render_widget.mjs", "-runtime.md")
-                )) + "\n"
-                data = text.encode()
+                data = adapt(path, text).encode()
             files[path] = data
     files["skills/layer2-research-visuals/SKILL.md"] = (ROOT / "visuals.md").read_bytes()
     if sum(p.endswith("/SKILL.md") for p in files) != 27 or MAIN + "SKILL.md" not in files:
@@ -93,12 +91,15 @@ def build(archive: Path, output: Path, base: str) -> None:
     filename = f"{name}-{version}.tgz"
     dist = dict(tarball=registry + filename, shasum=hashlib.sha1(blob).hexdigest(),
                 integrity="sha512-" + base64.b64encode(hashlib.sha512(blob).digest()).decode())
+    released = package["tongzhouPublishedAt"]
     metadata = {"name": name, "dist-tags": {"latest": version},
-                "time": {"created": PUBLISHED, "modified": PUBLISHED, version: PUBLISHED},
+                "time": {"created": released, "modified": released, version: released},
                 "versions": {version: dict(package, dist=dist)}}
-    published = int(datetime.fromisoformat(PUBLISHED.replace("Z", "+00:00")).timestamp())
+    published = int(datetime.fromisoformat(released.replace("Z", "+00:00")).timestamp())
     index = {"format": 1, "title": {"en": "Tongzhou Research", "zh": "同舟金融研究"},
-             "plugins": [{"name": name, "author": package["author"], "homepage": package["homepage"],
+             "metadata": {"categories": {"finance": {"title": {"zh": "金融研究", "en": "Finance"}}}},
+             "plugins": [{"name": name, "repository": {"url": package["repository"]["url"]},
+                          "metadata": {"category": "finance", "keywords": package["keywords"]}, "author": package["author"], "homepage": package["homepage"],
                           "title": {"zh": "同舟股市投研专家", "en": "Tongzhou Equity Research"},
                           "icon": "icon.png", "description": package["description"],
                           "versions": [{"version": version, "publishTimestamp": published,

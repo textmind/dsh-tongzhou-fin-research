@@ -13,5 +13,5 @@ $(ARCHIVE):
 	mv "$@.part" "$@"
 
 check: build
-	node --test tests/plugin.test.mjs
+	node --test tests/*.test.mjs
 	python3 tests/check_bundle.py

@@ -10,6 +10,7 @@ test('DSH registers one research server and a matching native account', () => {
   apply({
     mcpManager: { register: (name, config) => servers.push({ name, config }) },
     inject(deps, install) {
+      if (deps.includes("tools")) return
       assert.deepEqual(deps, ['mcpAccounts'])
       install({
         effect(activate) { cleanup = activate() },
