@@ -11,11 +11,16 @@ import urllib.request
 
 BASE = "https://ly-open-assets.oss-cn-shenzhen.aliyuncs.com/mcp-gateway/releases/dsh/"
 SIGNER = "textmind ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJRsqIhiPnLIsrVRjlDz5GBm+gxVqcBbWl6izc02LOnm"
-ALLOWED = {
+LEGACY = {
     ".gitignore", "Makefile", "README.md", "dsh/build.py", "dsh/skills.lock.json", "dsh/visuals.md",
     "dsh/plugin/README.md", "dsh/plugin/cordis.patch.yml", "dsh/plugin/index.js",
     "dsh/plugin/locale/en.json", "dsh/plugin/locale/zh.json", "dsh/plugin/package.json",
     "public/logo.png", "tests/check_bundle.py", "tests/plugin.test.mjs",
+}
+
+ALLOWED = LEGACY | {
+    "dsh/transform.py", "dsh/plugin/charts/evidence.js", "dsh/plugin/charts/kline.js",
+    "tests/kline.test.mjs", "tests/runtime.py",
 }
 
 
@@ -40,12 +45,13 @@ def validate(raw: bytes) -> tuple[str, dict[str, bytes]]:
         subprocess.run(["ssh-keygen", "-Y", "verify", "-f", str(signers), "-I", "textmind",
                         "-n", "textmind-dsh-v1", "-s", str(sig)], input=payload, check=True)
     document = json.loads(payload)
-    if set(document["files"]) != ALLOWED:
-        raise ValueError("Unexpected source files")
-    files = {k: base64.b64decode(v, validate=True) for k, v in document["files"].items()}
     version = document["version"]
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError("Invalid version")
+    expected = LEGACY if number(version) <= (0, 27, 14) else ALLOWED
+    if set(document["files"]) != expected:
+        raise ValueError("Unexpected source files")
+    files = {k: base64.b64decode(v, validate=True) for k, v in document["files"].items()}
     if json.loads(files["dsh/plugin/package.json"])["version"] != version:
         raise ValueError("Version mismatch")
     return version, files
@@ -73,6 +79,7 @@ def main() -> None:
             raise ValueError("A released version cannot change")
     if current != version:
         for name, data in files.items():
+            Path(name).parent.mkdir(parents=True, exist_ok=True)
             Path(name).write_bytes(data)
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
         print("version=" + version, "digest=" + digest, "changed=" + str(current != version).lower(), sep="\n", file=output)

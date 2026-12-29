@@ -31,6 +31,18 @@ jobs:
           for file in index.json icon.png "$dir/dsh-tongzhou-fin-research" "$dir/dsh-tongzhou-fin-research-$VERSION.tgz"; do
             curl --proto '=https' -fsS --retry 2 --max-time 40 "https://ly-open-assets.oss-cn-shenzhen.aliyuncs.com/mcp-gateway/releases/dsh/$file" | cmp - "public/dsh/$file"
           done
+      - name: Prepare isolated DSH smoke test
+        if: steps.snapshot.outputs.changed == 'true' && hashFiles('tests/runtime.py') != ''
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+      - name: Boot the verified bundle in DSH Web without user credentials
+        if: steps.snapshot.outputs.changed == 'true' && hashFiles('tests/runtime.py') != ''
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/dsh" --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.4.0-rc.1
+          python3 tests/runtime.py "$RUNNER_TEMP/dsh/node_modules/.bin/dsh"
   sync:
     needs: verify
     if: needs.verify.outputs.changed == 'true' && github.ref == 'refs/heads/main'
